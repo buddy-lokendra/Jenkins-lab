@@ -1,0 +1,26 @@
+pipeline {
+    agent any
+    environment {
+        AWS_DEFAULT_REGION = 'us-east-1'
+    }
+    stages {
+        stage('Checkout') {
+            steps { checkout scm }
+        }
+        stage('Init') {
+            steps { dir('terraform') { sh 'terraform init -input=false' } }
+        }
+        stage('Validate') {
+            steps { dir('terraform') { sh 'terraform validate' } }
+        }
+        stage('Plan') {
+            steps { dir('terraform') { sh 'terraform plan -input=false -out=tfplan' } }
+        }
+        stage('Approval') {
+            steps { input message: 'Plan dekh liya? Apply karein?', ok: 'Apply' }
+        }
+        stage('Apply') {
+            steps { dir('terraform') { sh 'terraform apply -input=false tfplan' } }
+        }
+    }
+}
